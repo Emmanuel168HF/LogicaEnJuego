@@ -27,9 +27,20 @@ function cargarVariablesEntorno(): void
             $valor = substr($valor, 1, -1);
         }
 
-        putenv($nombre . '=' . $valor);
+        if (function_exists('putenv')) {
+            @putenv($nombre . '=' . $valor);
+        }
         $_ENV[$nombre] = $valor;
     }
+}
+
+function leerEnv(string $nombre): string|false
+{
+    $valor = getenv($nombre);
+    if ($valor !== false) {
+        return $valor;
+    }
+    return $_ENV[$nombre] ?? false;
 }
 
 // Devuelve una conexión reutilizable y aplica validaciones y opciones seguras al conectar.
@@ -42,11 +53,11 @@ function obtenerConexion(): PDO
 
     // Obtiene y valida los parámetros de conexión antes de construir el DSN.
     cargarVariablesEntorno();
-    $host = getenv('DB_HOST');
-    $puerto = getenv('DB_PORT') ?: '3306';
-    $baseDatos = getenv('DB_NAME');
-    $usuario = getenv('DB_USER');
-    $contrasena = getenv('DB_PASSWORD');
+    $host       = leerEnv('DB_HOST');
+    $puerto     = leerEnv('DB_PORT') ?: '3306';
+    $baseDatos  = leerEnv('DB_NAME');
+    $usuario    = leerEnv('DB_USER');
+    $contrasena = leerEnv('DB_PASSWORD');
 
     if (!$host || !$baseDatos || $usuario === false || $contrasena === false) {
         throw new RuntimeException('Falta configurar la conexión MySQL. Revisa las variables DB_HOST, DB_NAME, DB_USER y DB_PASSWORD.');
